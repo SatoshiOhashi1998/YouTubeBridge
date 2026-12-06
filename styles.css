@@ -1,0 +1,31 @@
+.youtube-bridge-button {
+  position: absolute;
+  z-index: 20;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  background: rgba(20, 20, 20, 0.88);
+  color: #fff;
+  font: 500 12px/1.2 Arial, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0.92;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  transition: background-color 120ms ease, opacity 120ms ease;
+}
+
+.youtube-bridge-button:hover {
+  background: #c00;
+  opacity: 1;
+}
+
+.youtube-bridge-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
