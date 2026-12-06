@@ -37,26 +37,13 @@
     return null;
   }
 
-  function createButton(videoId) {
+  function createButton() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = BUTTON_CLASS;
     button.setAttribute(BUTTON_ATTRIBUTE, "");
     button.textContent = "MediaPlayerで開く";
     button.title = "この動画をPersonalHub MediaPlayerで開く";
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-
-      const targetUrl = new URL(
-        "http://localhost:5000/react/MediaPlayer/watch"
-      );
-      targetUrl.searchParams.set("v", videoId);
-      targetUrl.searchParams.set("type", "youtube");
-      window.location.assign(targetUrl.toString());
-    });
-
     return button;
   }
 
@@ -76,7 +63,7 @@
 
     let button = thumbnail.querySelector(`[${BUTTON_ATTRIBUTE}]`);
     if (!button) {
-      button = createButton(video.videoId);
+      button = createButton();
       thumbnail.appendChild(button);
     }
 
