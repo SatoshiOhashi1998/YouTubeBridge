@@ -8,7 +8,9 @@
     "ytd-video-renderer",
     "ytd-compact-video-renderer",
     "ytd-grid-video-renderer",
-    "ytd-playlist-video-renderer"
+    "ytd-playlist-video-renderer",
+    "ytd-watch-card-compact-video-renderer",
+    "yt-lockup-view-model"
   ].join(",");
 
   const VIDEO_LINK_SELECTOR = [
