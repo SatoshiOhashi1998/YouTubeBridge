@@ -78,7 +78,9 @@
       );
       targetUrl.searchParams.set("v", button.dataset.videoId);
       targetUrl.searchParams.set("type", "youtube");
-      window.location.assign(targetUrl.toString());
+      // Open from the explicit user click, while cancelling the enclosing
+      // YouTube thumbnail link so the current tab stays on the listing page.
+      window.open(targetUrl.toString(), "_blank", "noopener,noreferrer");
     };
   }
 
