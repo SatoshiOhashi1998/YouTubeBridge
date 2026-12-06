@@ -61,10 +61,21 @@
 
     if (!thumbnail) return;
 
-    let button = thumbnail.querySelector(`[${BUTTON_ATTRIBUTE}]`);
+    // Keep the button outside ytd-thumbnail. If it is a child of the
+    // thumbnail, YouTube treats hovering the button as hovering the video
+    // and starts its preview before the button can be clicked.
+    const buttonHost = thumbnail.parentElement;
+    if (!buttonHost) return;
+    if (getComputedStyle(buttonHost).position === "static") {
+      buttonHost.style.position = "relative";
+    }
+
+    let button = renderer.querySelector(`[${BUTTON_ATTRIBUTE}]`);
     if (!button) {
       button = createButton();
-      thumbnail.appendChild(button);
+    }
+    if (button.parentElement !== buttonHost) {
+      buttonHost.appendChild(button);
     }
 
     button.dataset.videoId = video.videoId;
