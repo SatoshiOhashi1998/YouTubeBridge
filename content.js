@@ -10,7 +10,7 @@
     try {
       const url = new URL(href, location.origin);
       const id = url.pathname === "/watch" ? url.searchParams.get("v") : null;
-      return id && /^[\\w-]{11}$/.test(id) ? id : null;
+      return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
     } catch { return null; }
   }
 
