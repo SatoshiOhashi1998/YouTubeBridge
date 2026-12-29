@@ -1,40 +1,28 @@
 # YouTubeBridge
 
-YouTubeの動画カードから、ローカルのPersonalHub MediaPlayerで動画を開くためのChrome拡張機能です。
+YouTubeの動画カードから、PersonalHub MediaPlayerで動画を開いたり、PersonalHubの「あとでみる」に登録したりするChrome拡張機能です。
 
 ## 対応環境
-
-- Google Chrome
+- Google Chrome（Manifest V3）
 - YouTube（`https://www.youtube.com/*`）
-- PersonalHub MediaPlayer（`http://localhost:5000`）
+- PersonalHub（`http://localhost:5000`）
 
 ## 機能
+YouTubeのトップページや検索結果などの動画カードに次のボタンを追加します。
+- **MediaPlayerで開く**: MediaPlayerで対象動画を新しいタブに開きます。
+- **あとでみるに追加**: PersonalHubの `POST /api/watch-later` に動画ID、タイトル、チャンネル名、サムネイルURL、動画URL、追加日時を送信します。
 
-YouTubeのトップページ、検索結果などに表示される動画カードへ「MediaPlayerで開く」ボタンを追加します。
-
-ボタンを押すと、次の形式のURLへ移動します。
-
-```text
-http://localhost:5000/react/MediaPlayer/watch?v={video_id}&type=youtube
-```
-
-YouTubeの動的なコンテンツ追加やページ内遷移にも対応するため、DOMの変更を監視してボタンを追加します。
+動画IDの重複はPersonalHub API側で防止されます。API通信は拡張機能のService Worker経由で行います。
 
 ## インストール（開発者モード）
-
-1. このリポジトリをローカルにクローンします。
+1. リポジトリをローカルにクローンします。
 2. Chromeで `chrome://extensions` を開きます。
-3. 右上の「デベロッパー モード」を有効にします。
+3. 「デベロッパー モード」を有効にします。
 4. 「パッケージ化されていない拡張機能を読み込む」を選択します。
-5. クローンしたリポジトリのフォルダーを選択します。
-6. YouTubeを再読み込みします。
-
-## 設定
-
-現時点ではMediaPlayerの接続先を `http://localhost:5000` に固定しています。
+5. クローンしたフォルダーを選択し、YouTubeを再読み込みします。
 
 ## 開発メモ
-
 - Manifest V3
-- Content ScriptによるYouTube画面へのボタン追加
-- 外部ライブラリ・追加権限なし
+- Content Scriptによるボタン追加
+- Service Worker経由でPersonalHub APIと通信
+- 外部ライブラリなし
