@@ -1,20 +1,14 @@
 {
   "manifest_version": 3,
   "name": "YouTubeBridge",
-  "version": "1.0.0",
-  "description": "Open YouTube videos in your local PersonalHub MediaPlayer.",
-  "content_scripts": [
-    {
-      "matches": [
-        "https://www.youtube.com/*"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "css": [
-        "styles.css"
-      ],
-      "run_at": "document_idle"
-    }
-  ]
+  "version": "1.1.0",
+  "description": "Open YouTube videos in PersonalHub MediaPlayer and add them to Watch Later.",
+  "host_permissions": ["http://localhost:5000/*"],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*"],
+    "js": ["content.js"],
+    "css": ["styles.css"],
+    "run_at": "document_idle"
+  }]
 }
