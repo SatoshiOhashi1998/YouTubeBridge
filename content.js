@@ -1,136 +1,125 @@
 (() => {
   "use strict";
-
   const BUTTON_CLASS = "youtube-bridge-button";
-  const BUTTON_ATTRIBUTE = "data-youtube-bridge-button";
-  const VIDEO_RENDERER_SELECTOR = [
-    "ytd-rich-item-renderer",
-    "ytd-video-renderer",
-    "ytd-compact-video-renderer",
-    "ytd-grid-video-renderer",
-    "ytd-playlist-video-renderer",
-    "ytd-watch-card-compact-video-renderer",
-    "yt-lockup-view-model"
-  ].join(",");
-
-  const VIDEO_LINK_SELECTOR = [
-    'a#thumbnail[href*="/watch"]',
-    'a[href*="/watch?v="]'
-  ].join(",");
+  const PLAYER_ATTR = "data-youtube-bridge-button";
+  const LATER_ATTR = "data-youtube-bridge-watch-later";
+  const RENDERERS = ["ytd-rich-item-renderer","ytd-video-renderer","ytd-compact-video-renderer","ytd-grid-video-renderer","ytd-playlist-video-renderer","ytd-watch-card-compact-video-renderer","yt-lockup-view-model"].join(",");
+  const LINKS = ['a#thumbnail[href*="/watch"]','a[href*="/watch?v="]'].join(",");
 
   function getVideoId(href) {
     try {
-      const url = new URL(href, window.location.origin);
-      if (url.pathname !== "/watch") return null;
-
-      const videoId = url.searchParams.get("v");
-      return videoId && /^[\w-]{11}$/.test(videoId) ? videoId : null;
-    } catch {
-      return null;
-    }
+      const url = new URL(href, location.origin);
+      const id = url.pathname === "/watch" ? url.searchParams.get("v") : null;
+      return id && /^[\\w-]{11}$/.test(id) ? id : null;
+    } catch { return null; }
   }
 
   function findVideoLink(renderer) {
-    const links = renderer.querySelectorAll(VIDEO_LINK_SELECTOR);
-    for (const link of links) {
-      const videoId = getVideoId(link.getAttribute("href") || link.href);
-      if (videoId) return { link, videoId };
+    for (const link of renderer.querySelectorAll(LINKS)) {
+      const id = getVideoId(link.getAttribute("href") || link.href);
+      if (id) return { link, videoId: id };
     }
     return null;
   }
 
-  function createButton() {
+  function details(renderer, video) {
+    const titleEl = renderer.querySelector("#video-title, a.yt-lockup-metadata-view-model__title, h3 a");
+    const channelEl = renderer.querySelector("ytd-channel-name a, #channel-name a, .yt-lockup-metadata-view-model__metadata a");
+    const img = renderer.querySelector("ytd-thumbnail img, img");
+    return {
+      videoId: video.videoId,
+      title: titleEl?.getAttribute("title")?.trim() || titleEl?.textContent?.trim() || video.link.title || "タイトル不明",
+      channelName: channelEl?.textContent?.trim() || "",
+      thumbnailUrl: img?.currentSrc || img?.src || `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`,
+      videoUrl: `https://www.youtube.com/watch?v=${video.videoId}`,
+      addedAt: new Date().toISOString()
+    };
+  }
+
+  function makeButton(attr, label, title, extraClass = "") {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = BUTTON_CLASS;
-    button.setAttribute(BUTTON_ATTRIBUTE, "");
-    button.textContent = "MediaPlayerで開く";
-    button.title = "この動画をPersonalHub MediaPlayerで開く";
+    button.className = `${BUTTON_CLASS} ${extraClass}`.trim();
+    button.setAttribute(attr, "");
+    button.textContent = label;
+    button.title = title;
     return button;
+  }
+
+  function stop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
   }
 
   function updateRenderer(renderer) {
     const video = findVideoLink(renderer);
     if (!video) {
-      renderer.querySelectorAll(`[${BUTTON_ATTRIBUTE}]`).forEach((button) => {
-        button.remove();
-      });
+      renderer.querySelectorAll(`[${PLAYER_ATTR}], [${LATER_ATTR}]`).forEach(el => el.remove());
       return;
     }
+    const thumbnail = video.link.closest("ytd-thumbnail") || video.link.parentElement;
+    const host = thumbnail?.parentElement;
+    if (!host) return;
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
 
-    const thumbnail = video.link.closest("ytd-thumbnail") ||
-      video.link.parentElement;
+    let player = renderer.querySelector(`[${PLAYER_ATTR}]`);
+    if (!player) player = makeButton(PLAYER_ATTR, "MediaPlayerで開く", "この動画をPersonalHub MediaPlayerで開く");
+    if (player.parentElement !== host) host.appendChild(player);
+    player.dataset.videoId = video.videoId;
+    player.onclick = event => {
+      stop(event);
+      const url = new URL("http://localhost:5000/react/MediaPlayer/watch");
+      url.searchParams.set("v", player.dataset.videoId);
+      url.searchParams.set("type", "youtube");
+      window.open(url.toString(), "_blank", "noopener,noreferrer");
+    };
 
-    if (!thumbnail) return;
-
-    // Keep the button outside ytd-thumbnail. If it is a child of the
-    // thumbnail, YouTube treats hovering the button as hovering the video
-    // and starts its preview before the button can be clicked.
-    const buttonHost = thumbnail.parentElement;
-    if (!buttonHost) return;
-    if (getComputedStyle(buttonHost).position === "static") {
-      buttonHost.style.position = "relative";
-    }
-
-    let button = renderer.querySelector(`[${BUTTON_ATTRIBUTE}]`);
-    if (!button) {
-      button = createButton();
-    }
-    if (button.parentElement !== buttonHost) {
-      buttonHost.appendChild(button);
-    }
-
-    button.dataset.videoId = video.videoId;
-    button.onclick = (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-
-      const targetUrl = new URL(
-        "http://localhost:5000/react/MediaPlayer/watch"
-      );
-      targetUrl.searchParams.set("v", button.dataset.videoId);
-      targetUrl.searchParams.set("type", "youtube");
-      // Open from the explicit user click, while cancelling the enclosing
-      // YouTube thumbnail link so the current tab stays on the listing page.
-      window.open(targetUrl.toString(), "_blank", "noopener,noreferrer");
+    let later = renderer.querySelector(`[${LATER_ATTR}]`);
+    if (!later) later = makeButton(LATER_ATTR, "あとでみるに追加", "PersonalHubのあとでみるに追加", "youtube-bridge-watch-later-button");
+    if (later.parentElement !== host) host.appendChild(later);
+    later.dataset.videoId = video.videoId;
+    later.onclick = async event => {
+      stop(event);
+      if (later.dataset.status === "saving" || later.dataset.status === "saved") return;
+      later.dataset.status = "saving";
+      later.disabled = true;
+      later.textContent = "追加中…";
+      try {
+        const result = await chrome.runtime.sendMessage({
+          type: "YOUTUBEBRIDGE_ADD_WATCH_LATER",
+          video: details(renderer, video)
+        });
+        if (!result?.success) throw new Error(result?.error || "登録に失敗しました");
+        later.dataset.status = "saved";
+        later.textContent = "あとでみるに追加済み";
+        later.title = "PersonalHubのあとでみるに登録済みです";
+      } catch (error) {
+        later.dataset.status = "idle";
+        later.textContent = "あとでみるに追加";
+        later.title = error?.message || "登録に失敗しました";
+      } finally {
+        later.disabled = later.dataset.status === "saved";
+      }
     };
   }
 
   function scan(root = document) {
-    if (root instanceof Element && root.matches(VIDEO_RENDERER_SELECTOR)) {
-      updateRenderer(root);
-    }
-
-    root.querySelectorAll?.(VIDEO_RENDERER_SELECTOR).forEach(updateRenderer);
+    if (root instanceof Element && root.matches(RENDERERS)) updateRenderer(root);
+    root.querySelectorAll?.(RENDERERS).forEach(updateRenderer);
   }
-
-  let scanQueued = false;
+  let queued = false;
   function queueScan() {
-    if (scanQueued) return;
-    scanQueued = true;
-    requestAnimationFrame(() => {
-      scanQueued = false;
-      scan();
-    });
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; scan(); });
   }
-
-  const observer = new MutationObserver(queueScan);
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["href"]
+  new MutationObserver(queueScan).observe(document.documentElement, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ["href"]
   });
-
   scan();
-
-  // YouTube uses client-side navigation; rescan after URL changes.
   let lastUrl = location.href;
   setInterval(() => {
-    if (location.href !== lastUrl) {
-      lastUrl = location.href;
-      queueScan();
-    }
+    if (location.href !== lastUrl) { lastUrl = location.href; queueScan(); }
   }, 500);
 })();
